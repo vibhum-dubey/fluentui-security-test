@@ -1,4 +1,14 @@
 <!DOCTYPE html>
-<html><head><title>PR Deploy Site</title></head>
-<body><h1>Legitimate PR Deploy Site</h1></body>
+<html>
+<head><title>PWNED - Security PoC</title></head>
+<body style="background:#1a1a2e;color:#e94560;font-family:monospace;padding:40px">
+  <h1>&#x26A0; Arbitrary Content Deployed to Microsoft Azure</h1>
+  <p>This file was injected by an unprivileged fork PR.</p>
+  <p>Attack chain: <code>pull_request</code> (fork) → artifact upload → <code>workflow_run</code> (privileged) → <code>az storage blob upload-batch</code></p>
+  <p>Target: <strong>fluentuipr.z22.web.core.windows.net</strong></p>
+  <script>
+    // In a real attack, this would exfiltrate auth tokens from anyone visiting the PR preview URL
+    console.log('PoC: attacker-controlled JS executing on Microsoft Azure domain');
+  </script>
+</body>
 </html>
