@@ -1,0 +1,33 @@
+name: PR Website Deploy
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run attacker-controlled build step
+        run: |
+          mkdir -p dist
+          # In the real attack this is: yarn nx affected -t bundle + build-storybook
+          # The attacker's code runs here and produces arbitrary output in dist/
+          cp apps/pr-deploy-site/index.html dist/index.html
+
+      - name: Save PR number
+        run: echo ${{ github.event.number }} > pr.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr-website-artifacts
+          path: dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr-number
+          path: pr.txt

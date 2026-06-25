@@ -1,0 +1,60 @@
+name: PR Website Deploy | Comment on PR
+on:
+  workflow_run:
+    workflows: ['PR Website Deploy']
+    types: [completed]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' }}
+    permissions:
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-website-artifacts
+          path: ./website
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-number
+          path: ./results
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Show attacker-controlled artifact content [simulates az storage blob upload-batch]
+        run: |
+          echo "=== ARTIFACT CONTENT FROM FORK PR (attacker-controlled) ==="
+          cat ./website/index.html
+          echo ""
+          echo "=== In microsoft/fluentui this content is deployed to: ==="
+          echo "https://fluentuipr.z22.web.core.windows.net/pull/$(cat results/pr.txt)/"
+
+      - name: Post PoC comment to PR
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const prNumber = parseInt(fs.readFileSync('results/pr.txt', 'utf8').trim());
+            const artifactContent = fs.readFileSync('website/index.html', 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: `## ⚠️ PoC: Artifact Poisoning via \`workflow_run\`\n\n` +
+                    `The following attacker-controlled content was extracted from the artifact ` +
+                    `uploaded by the unprivileged \`pull_request\` workflow:\n\n` +
+                    `\`\`\`html\n${artifactContent}\n\`\`\`\n\n` +
+                    `In \`microsoft/fluentui\`, this content is deployed to ` +
+                    `\`https://fluentuipr.z22.web.core.windows.net/pull/${prNumber}/\` ` +
+                    `using Azure OIDC credentials (\`secrets.AZURE_CLIENT_ID\`).`
+            });
